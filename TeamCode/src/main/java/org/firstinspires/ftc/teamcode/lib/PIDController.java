@@ -1,10 +1,12 @@
 package org.firstinspires.ftc.teamcode.lib;
 
 import com.qualcomm.robotcore.util.ElapsedTime;
+import org.firstinspires.ftc.teamcode.teleOp.Constants;
 
 public class PIDController {
-    private double kP, kI, kD;
+    public static double currentSystemVoltage = 12.0;
 
+    private double kP, kI, kD;
     private double lastError = 0;
     private double integralSum = 0;
     private final ElapsedTime timer = new ElapsedTime();
@@ -39,7 +41,11 @@ public class PIDController {
         integralSum += (error * dt);
         lastError = error;
 
-        return (kP * error) + (kI * integralSum) + (kD * derivative);
+        double rawOutput = (kP * error) + (kI * integralSum) + (kD * derivative);
+
+        double compensationMultiplier = Constants.PIDController.VOLTAGE_REFERENCE / currentSystemVoltage;
+
+        return rawOutput * compensationMultiplier;
     }
 
     public void reset() {

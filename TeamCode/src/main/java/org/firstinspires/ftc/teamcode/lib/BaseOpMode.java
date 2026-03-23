@@ -6,20 +6,30 @@ import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import org.firstinspires.ftc.robotcore.external.Telemetry;
+import com.qualcomm.robotcore.hardware.VoltageSensor;
 
-// PANELS IMPORTS
 import com.bylazar.telemetry.JoinedTelemetry;
 
+import org.firstinspires.ftc.teamcode.lib.actions.RoutineManager;
 import org.firstinspires.ftc.teamcode.teleOp.Constants;
 import org.firstinspires.ftc.teamcode.util.FPSCounter;
+
 
 import java.util.List;
 
 public abstract class BaseOpMode extends OpMode {
     protected final SubsysManager manager = new SubsysManager();
+
+    protected final RoutineManager routines = new RoutineManager();
     protected final FPSCounter fps = new FPSCounter();
     private final ElapsedTime telemetryTimer = new ElapsedTime();
     private List<LynxModule> allHubs;
+    private final ElapsedTime voltageTimer = new ElapsedTime();
+    private VoltageSensor batterySensor;
+
+
+    protected EnhancedGamepad g1;
+    protected EnhancedGamepad g2;
 
     protected Telemetry unifiedTelemetry;
 
@@ -31,17 +41,23 @@ public abstract class BaseOpMode extends OpMode {
     public final void init() {
         unifiedTelemetry = new JoinedTelemetry(telemetry);
 
+        batterySensor = hardwareMap.voltageSensor.iterator().next();
+        PIDController.currentSystemVoltage = batterySensor.getVoltage();
+
         allHubs = hardwareMap.getAll(LynxModule.class);
         for (LynxModule hub : allHubs) {
             hub.setBulkCachingMode(LynxModule.BulkCachingMode.MANUAL);
         }
 
+
+        g1 = new EnhancedGamepad(gamepad1);
+        g2 = new EnhancedGamepad(gamepad2);
+
         setupSubsystems();
-
         manager.initAll(hardwareMap);
-
         onInit();
     }
+
 
     @Override
     public final void start() {
@@ -52,23 +68,30 @@ public abstract class BaseOpMode extends OpMode {
 
     @Override
     public final void loop() {
+        fps.startLoop();
         for (LynxModule hub : allHubs) {
             hub.clearBulkCache();
         }
 
-        fps.startLoop();
-        stateMachineUpdate();
 
+        g1.update();
+        g2.update();
+
+        if (voltageTimer.milliseconds() >= Constants.PIDController.VOLTAGE_CHECK_INTERVAL_MS) {
+            PIDController.currentSystemVoltage = batterySensor.getVoltage();
+            voltageTimer.reset();
+        }
+        stateMachineUpdate();
         manager.updateAll();
+        routines.updateAll();
 
         if (telemetryTimer.milliseconds() >= Constants.GLOBAL.TELEMETRY_DELAY_MS) {
-
             manager.publishTelemetryAll(unifiedTelemetry);
 
             if (Constants.GLOBAL.DEBUG_MODE) {
+                unifiedTelemetry.addData("System Voltage", PIDController.currentSystemVoltage);
                 unifiedTelemetry.addData("Loop Time (ms)", fps.getCurrentLoopTime());
-                unifiedTelemetry.addData("Target FPS", Constants.GLOBAL.TARGET_FPS);
-                unifiedTelemetry.addData("Current FPS", fps.getAverageFps());
+                unifiedTelemetry.addData("FPS", fps.getAverageFps());
             }
 
             unifiedTelemetry.update();
@@ -78,6 +101,6 @@ public abstract class BaseOpMode extends OpMode {
         long sleepTime = fps.getSyncTime(Constants.GLOBAL.TARGET_FPS);
         if (sleepTime > 0) {
             SystemClock.sleep(sleepTime);
-        }
+        } // CAP FPS Logic (check Constants.GLOBAL.TARGET_FPS, if 0 then uncapped)
     }
 }
