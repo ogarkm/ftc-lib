@@ -10,6 +10,8 @@ public class Constants {
         public static double TELEMETRY_DELAY_MS = 250.0;
         public static boolean DEBUG_MODE = true;
         public static int TARGET_FPS = 0; // No target FPS (UNCAPPED)
+
+
     }
 
     public static class Gamepad {
@@ -19,6 +21,9 @@ public class Constants {
     public static class PIDController {
         public static double VOLTAGE_REFERENCE = 12.0; // Voltage PID Controller was tuned at
         public static double VOLTAGE_CHECK_INTERVAL_MS = 500.0; // Every half second
+
+        public static double MAX_VELOCITY = 2000;
+        public static double MAX_ACCELERATION = 1500;
     }
 
     @Configurable

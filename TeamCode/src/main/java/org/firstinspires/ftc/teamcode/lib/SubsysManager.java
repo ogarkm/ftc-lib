@@ -31,4 +31,18 @@ public class SubsysManager {
             sub.publishTelemetry(telemetry);
         }
     }
+
+    public boolean isRobotHealthy() {
+        for (Subsystem sub : subsystems) {
+            if (!sub.isHealthy()) return false;
+        }
+        return true;
+    }
+
+    public void health(Telemetry telemetry) {
+        for (Subsystem sub : subsystems) {
+            String status = sub.isHealthy() ? "[ OK ]" : "[ ERROR ]";
+            telemetry.addData(sub.getClass().getSimpleName(), status);
+        }
+    }
 }

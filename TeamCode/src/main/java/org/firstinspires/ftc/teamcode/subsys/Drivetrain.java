@@ -6,19 +6,22 @@ import org.firstinspires.ftc.robotcore.external.Telemetry;
 
 import org.firstinspires.ftc.teamcode.teleOp.Constants;
 import org.firstinspires.ftc.teamcode.lib.Subsystem;
+import org.firstinspires.ftc.teamcode.lib.hardware.CMotor; // Your caching wrapper
 
 public class Drivetrain extends Subsystem {
 
-    // Subsystem Micro-States
     public enum DriveState {
         NORMAL,
         PRECISION,
-        LOCKED // Safety state to halt motors instantly
+        LOCKED
     }
 
     private DriveState currentState = DriveState.NORMAL;
 
-    private DcMotor frontLeft, frontRight, backLeft, backRight;
+    // Use the Cached Wrapper instead of raw DcMotor
+    private CMotor frontLeft, frontRight, backLeft, backRight;
+
+    private boolean hardwareExists = false;
 
     private double driveY = 0.0;
     private double driveX = 0.0;
@@ -26,10 +29,15 @@ public class Drivetrain extends Subsystem {
 
     @Override
     public void init(HardwareMap hwMap) {
-        frontLeft = hwMap.get(DcMotor.class, Constants.DRIVE.FL_NAME);
-        frontRight = hwMap.get(DcMotor.class, Constants.DRIVE.FR_NAME);
-        backLeft = hwMap.get(DcMotor.class, Constants.DRIVE.BL_NAME);
-        backRight = hwMap.get(DcMotor.class, Constants.DRIVE.BR_NAME);
+        try {
+            frontLeft = new CMotor(hwMap.get(DcMotor.class, Constants.DRIVE.FL_NAME));
+            frontRight = new CMotor(hwMap.get(DcMotor.class, Constants.DRIVE.FR_NAME));
+            backLeft = new CMotor(hwMap.get(DcMotor.class, Constants.DRIVE.BL_NAME));
+            backRight = new CMotor(hwMap.get(DcMotor.class, Constants.DRIVE.BR_NAME));
+            hardwareExists = true;
+        } catch (Exception e) {
+            hardwareExists = false;
+        }
 
         frontRight.setDirection(DcMotor.Direction.REVERSE);
         backRight.setDirection(DcMotor.Direction.REVERSE);
@@ -40,7 +48,12 @@ public class Drivetrain extends Subsystem {
         backRight.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
     }
 
-    // Command Hooks for the OpMode to control this subsystem
+    @Override
+    public boolean isHealthy() {
+        return hardwareExists && frontLeft != null && frontRight != null
+                && backLeft != null && backRight != null;
+    }
+
     public void setTargetState(DriveState newState) {
         this.currentState = newState;
     }
@@ -54,8 +67,7 @@ public class Drivetrain extends Subsystem {
     @Override
     public void update() {
         if (currentState == DriveState.LOCKED) {
-            frontLeft.setPower(0); frontRight.setPower(0);
-            backLeft.setPower(0); backRight.setPower(0);
+            stopMotors();
             return;
         }
 
@@ -68,7 +80,6 @@ public class Drivetrain extends Subsystem {
         double blPower = (driveY - driveX + driveTurn) * speedMultiplier;
         double brPower = (driveY + driveX - driveTurn) * speedMultiplier;
 
-        // Normalization (prevents math outputting numbers > 1.0)
         double max = Math.max(Math.abs(flPower), Math.abs(frPower));
         max = Math.max(max, Math.abs(blPower));
         max = Math.max(max, Math.abs(brPower));
@@ -84,11 +95,18 @@ public class Drivetrain extends Subsystem {
         backRight.setPower(brPower);
     }
 
+    private void stopMotors() {
+        frontLeft.setPower(0);
+        frontRight.setPower(0);
+        backLeft.setPower(0);
+        backRight.setPower(0);
+    }
+
     @Override
     public void publishTelemetry(Telemetry telemetry) {
         if (Constants.GLOBAL.DEBUG_MODE) {
             telemetry.addData("Drive State", currentState.toString());
-            telemetry.addData("Inputs (Y/X/T)", String.format("%.2f / %.2f / %.2f", driveY, driveX, driveTurn));
+            telemetry.addData("Drive Vectors", String.format("Y:%.2f X:%.2f T:%.2f", driveY, driveX, driveTurn));
         }
     }
 }

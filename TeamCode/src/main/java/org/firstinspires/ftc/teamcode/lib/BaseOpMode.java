@@ -11,6 +11,8 @@ import com.qualcomm.robotcore.hardware.VoltageSensor;
 import com.bylazar.telemetry.JoinedTelemetry;
 
 import org.firstinspires.ftc.teamcode.lib.actions.RoutineManager;
+import org.firstinspires.ftc.teamcode.lib.pid.BaseController;
+import org.firstinspires.ftc.teamcode.lib.util.EnhancedGamepad;
 import org.firstinspires.ftc.teamcode.teleOp.Constants;
 import org.firstinspires.ftc.teamcode.util.FPSCounter;
 
@@ -39,10 +41,17 @@ public abstract class BaseOpMode extends OpMode {
 
     @Override
     public final void init() {
+
+        if (manager.isRobotHealthy()) {
+            unifiedTelemetry.addData("SYSTEM STATUS", "READY / HEALTHY");
+        } else {
+            unifiedTelemetry.addData("SYSTEM STATUS", "!!! HARDWARE FAILURE !!!");
+            manager.health(unifiedTelemetry);
+        }
         unifiedTelemetry = new JoinedTelemetry(telemetry);
 
         batterySensor = hardwareMap.voltageSensor.iterator().next();
-        PIDController.currentSystemVoltage = batterySensor.getVoltage();
+        BaseController.currentSystemVoltage = batterySensor.getVoltage();
 
         allHubs = hardwareMap.getAll(LynxModule.class);
         for (LynxModule hub : allHubs) {
@@ -78,7 +87,7 @@ public abstract class BaseOpMode extends OpMode {
         g2.update();
 
         if (voltageTimer.milliseconds() >= Constants.PIDController.VOLTAGE_CHECK_INTERVAL_MS) {
-            PIDController.currentSystemVoltage = batterySensor.getVoltage();
+            BaseController.currentSystemVoltage = batterySensor.getVoltage();
             voltageTimer.reset();
         }
         stateMachineUpdate();
@@ -89,7 +98,7 @@ public abstract class BaseOpMode extends OpMode {
             manager.publishTelemetryAll(unifiedTelemetry);
 
             if (Constants.GLOBAL.DEBUG_MODE) {
-                unifiedTelemetry.addData("System Voltage", PIDController.currentSystemVoltage);
+                unifiedTelemetry.addData("System Voltage", BaseController.currentSystemVoltage);
                 unifiedTelemetry.addData("Loop Time (ms)", fps.getCurrentLoopTime());
                 unifiedTelemetry.addData("FPS", fps.getAverageFps());
             }
