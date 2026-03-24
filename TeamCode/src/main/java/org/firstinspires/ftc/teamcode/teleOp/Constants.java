@@ -1,6 +1,8 @@
 package org.firstinspires.ftc.teamcode.teleOp;
 
 import com.bylazar.configurables.annotations.Configurable;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
+import com.pedropathing.geometry.Pose;
 
 @Configurable
 public class Constants {
@@ -11,6 +13,10 @@ public class Constants {
         public static boolean DEBUG_MODE = true;
         public static int TARGET_FPS = 0; // No target FPS (UNCAPPED)
 
+        public static boolean ENABLE_POSE_HEALING = true;
+
+        public static Pose DEFAULT_RED_POSE = new Pose(72,72,0);
+        public static Pose DEFAULT_BLUE_POSE = new Pose(0,0,0);
 
     }
 
@@ -31,6 +37,8 @@ public class Constants {
         public static String NAME = "limelight";
         public static int POLL_RATE = 100;
 
+        public static double METERS_TO_INCHES = 39.3701;
+
 
         // Trig Distance
         public static double MOUNT_HEIGHT_IN = 0.0;
@@ -41,16 +49,23 @@ public class Constants {
         public static double AREA_EXPONENT = -0.518935;
         public static double AREA_OFFSET = 4.0;
 
+        public static double POSE_HEALING_FACTOR = 0.05;
         public static double STALE_DATA_TIMEOUT_SEC = 0.5;
     }
 
     @Configurable
     public static class DRIVE {
         // Hardware Names
-        public static final String FL_NAME = "fl";
-        public static final String FR_NAME = "fr";
-        public static final String BL_NAME = "bl";
-        public static final String BR_NAME = "br";
+        public static final String FRONT_LEFT_MOTOR = "fl";
+        public static final String FRONT_RIGHT_MOTOR = "fr";
+        public static final String BACK_LEFT_MOTOR = "bl";
+        public static final String BACK_RIGHT_MOTOR = "br";
+
+
+        public static final DcMotorSimple.Direction FRONT_LEFT_DIRECTION = DcMotorSimple.Direction.REVERSE;
+        public static final DcMotorSimple.Direction FRONT_RIGHT_DIRECTION = DcMotorSimple.Direction.FORWARD;
+        public static final DcMotorSimple.Direction BACK_LEFT_DIRECTION = DcMotorSimple.Direction.REVERSE;
+        public static final DcMotorSimple.Direction BACK_RIGHT_DIRECTION = DcMotorSimple.Direction.FORWARD;
 
         // Speed Constants
         public static double NORMAL_SPEED = 0.6;
